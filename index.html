@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lift Right</title>
+  <meta name="description" content="Lift Right is a beginner-friendly weightlifting website: find exercises by muscle, build a weekly plan, and learn about training and recovery.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181818'/%3E%3Cpath d='M5 12v8M9 9v14M23 9v14M27 12v8M9 16h14' stroke='%235cc98a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap">
+  <style>
+/* Colours live here, so you can change the whole look in one place */
+:root {
+  --bg: #0f0f0f; --surface: #181818; --raised: #232323; --line: #303030;
+  --text: #f1f1f1; --muted: #aaaaaa;
+  --green: #5cc98a; --green-soft: #1c3527; --on-green: #08150e;
+  --yellow: #e9c45a; --red: #e58a80;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 Roboto, system-ui, Arial, sans-serif; }
+[hidden] { display: none !important; }
+h1 { font-size: 1.7rem; line-height: 1.2; margin: 0 0 8px; }
+h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+h3 { font-size: 1rem; margin: 0; }
+.muted { color: var(--muted); }
+.note { color: var(--muted); font-size: .85rem; }
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+.sidebar { position: fixed; top: env(safe-area-inset-top, 0px); bottom: 0; left: 0; width: 220px; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--bg); border-right: 1px solid var(--line); z-index: 5; }
+.sidebar a { color: var(--text); text-decoration: none; padding: 10px 12px; border-radius: 10px; }
+.sidebar a:hover { background: var(--raised); }
+.sidebar a.active { background: var(--green-soft); color: var(--green); font-weight: 500; }
+.sidebar b { font-weight: inherit; }
+.sidebar .short { display: none; }
+.sidebar .brand { font-size: 1.35rem; font-weight: 900; margin-bottom: 12px; }
+.brand span, .hero span { color: var(--green); }
+main { margin-left: 220px; padding: 28px max(24px, env(safe-area-inset-right, 0px)) 60px max(24px, env(safe-area-inset-left, 0px)); max-width: 1320px; }
+
+.btn { display: inline-block; border: 1px solid var(--line); background: var(--raised); border-radius: 999px; padding: 8px 18px; cursor: pointer; text-decoration: none; color: var(--text); font-weight: 500; }
+.btn.primary { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.big { padding: 13px 34px; font-size: 1.1rem; }
+.btn.small { padding: 3px 12px; font-size: .85rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+
+.hero { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 56px 24px; text-align: center; }
+.hero h1 { font-size: clamp(2rem, 6vw, 3.4rem); font-weight: 900; }
+.lead { font-size: 1.15rem; color: var(--muted); }
+.intro { max-width: 65ch; margin-top: 28px; }
+
+.builder { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+.selector { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.group { margin-bottom: 14px; }
+.group h3 { color: var(--muted); font-weight: 500; font-size: .85rem; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--raised); border-radius: 8px; padding: 6px 11px; cursor: pointer; }
+.chip.lit { border-color: var(--green); background: var(--green-soft); }
+.chip.selected { background: var(--green); border-color: var(--green); color: var(--on-green); font-weight: 700; }
+
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+summary { cursor: pointer; font-weight: 500; }
+details p { margin: 8px 0 0; max-width: 70ch; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.card-top { display: flex; gap: 12px; align-items: center; }
+.thumb { width: 82px; height: 82px; flex: none; border-radius: 10px; background: var(--raised); overflow: hidden; }
+.thumb svg { display: block; width: 100%; height: 100%; }
+.steps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+.steps figure { margin: 0; background: var(--raised); border-radius: 10px; padding: 4px; text-align: center; color: var(--muted); font-size: .8rem; }
+.steps svg { display: block; width: 100%; }
+#body { display: block; width: 100%; height: 430px; touch-action: pan-y; cursor: grab; }
+.views { display: flex; align-items: center; gap: 6px; margin: 6px 0 14px; }
+.card-name { flex: 1; min-width: 0; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+.card-name strong { display: block; line-height: 1.3; }
+.card-name small { color: var(--muted); display: block; }
+.card-name em { color: var(--green); font-style: normal; font-size: .8rem; }
+.plus { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--green); color: var(--on-green); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.card-more { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+.card-more p { margin: 6px 0 0; }
+.warn { color: var(--yellow); }
+
+#week { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin-top: 14px; }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-height: 110px; }
+.day.drop { border-color: var(--green); }
+.item { background: var(--raised); border-radius: 10px; padding: 10px; margin-top: 8px; cursor: grab; }
+.item-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.item select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; font-size: .85rem; }
+.vol { list-style: none; display: grid; grid-template-columns: 110px minmax(0, 1fr) 70px; gap: 10px; align-items: center; }
+#volume details { max-width: 680px; }
+.bar { display: block; }
+.bar { height: 10px; background: var(--raised); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--green); }
+.high summary { color: var(--yellow); }
+.high .bar i { background: var(--yellow); }
+.also { margin-top: 24px; background: none; }
+.also .cards { margin-top: 12px; }
+.how { max-width: 70ch; padding-left: 20px; }
+.how a { color: var(--green); }
+.notice { max-width: 75ch; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.legend .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #84868a; margin: 0 4px 0 8px; }
+.legend .dot.on { background: #46825f; margin-left: 0; }
+
+.overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; padding: 16px; z-index: 20; }
+.dialog { width: min(420px, 100%); max-height: 85vh; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+.field { display: block; margin-top: 12px; }
+.field input, .field select, .dialog textarea { display: block; width: 100%; margin-top: 4px; background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px; font: inherit; }
+.dialog .actions { justify-content: flex-end; margin-top: 18px; }
+.saved { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.saved span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; z-index: 30; width: max-content; max-width: 90vw; }
+#toast:empty { display: none; }
+
+@media (max-width: 760px) {
+  .sidebar { top: auto; width: 100%; flex-direction: row; justify-content: space-around; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); border-right: 0; border-top: 1px solid var(--line); }
+  .sidebar .brand, .sidebar .long { display: none; }
+  .sidebar .short { display: inline; }
+  .sidebar a { padding: 9px 6px; font-size: .78rem; text-align: center; }
+  main { margin-left: 0; padding: 20px max(16px, env(safe-area-inset-right, 0px)) 100px max(16px, env(safe-area-inset-left, 0px)); }
+  .builder { grid-template-columns: minmax(0, 1fr); }
+  #body { height: 360px; }
+}
+
+@media print {
+  .sidebar, .actions, .note, #toast, .overlay, .item-row, #volume, #plan > h2, #plan > p, #planner-help { display: none !important; }
+  body, html, .day, .item { background: #fff; color: #000; }
+  main { margin: 0; }
+}
+</style>
+</head>
+<body>
+  <!-- Sidebar on computers, bottom bar on phones -->
+  <nav class="sidebar" aria-label="Main">
+    <a class="brand" href="#home">Lift <span>Right</span></a>
+    <a href="#home" data-page="home">Home</a>
+    <a href="#builder" data-page="builder"><b class="long">Workout </b>Builder</a>
+    <a href="#recommendations" data-page="recommendations"><b class="long">Recommendations</b><b class="short">Learn</b></a>
+    <a href="#stretches" data-page="stretches">Stretches<b class="long"> &amp; Mobility</b></a>
+    <a href="#plan" data-page="plan">My <b class="long">Workout </b>Plan</a>
+  </nav>
+
+  <main>
+    <section id="home" class="page">
+      <div class="hero">
+        <h1>Welcome to Lift <span>Right</span>!</h1>
+        <p class="lead">Create your plan and reach your goals!</p>
+        <a class="btn primary big" href="#builder">Get Building!</a>
+      </div>
+      <p class="intro">Lift Right is a beginner-friendly website for anyone starting their fitness journey. It gives you a starting point to create, design and edit your very own workout plan.</p>
+      <h2>How it works</h2>
+      <ol class="how">
+        <li><a href="#builder">Workout Builder</a>: choose a muscle, find an exercise you like, press + and pick a day.</li>
+        <li><a href="#plan">My Workout Plan</a>: view, edit, save, load and export your week.</li>
+        <li><a href="#recommendations">Recommendations</a>: learn the basics and compare popular workout splits.</li>
+        <li><a href="#stretches">Stretches &amp; Mobility</a>: stretches, rest and recovery.</li>
+      </ol>
+      <p class="muted">Lift Right is intended to be educational and not a replacement for professional instruction. Thanks for reading, and happy lifting!</p>
+    </section>
+
+    <section id="builder" class="page">
+      <h1>Workout Builder</h1>
+      <p class="muted">Rotate the 3D model and click a highlighted muscle, or pick one from the list. Press + on an exercise to choose its sets, repetitions and day.</p>
+      <div class="builder">
+        <div class="selector">
+          <canvas id="body" aria-label="3D body model. Drag to rotate and tap a green muscle. The buttons below do the same."></canvas>
+          <div class="views"><button class="btn small" data-view="0">Front</button><button class="btn small" data-view="3.1416">Back</button><span class="note">Drag to rotate</span></div>
+          <p class="note legend"><i class="dot on"></i> Green muscles can be clicked <i class="dot"></i> Grey areas cannot</p>
+          <div id="muscle-buttons"></div>
+        </div>
+        <div id="muscle-panel" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="recommendations" class="page">
+      <h1>Recommendations</h1>
+      <p class="muted">Welcome to the recommendations tab! Here you can learn the basics of training and compare popular workout splits.</p>
+      <p class="notice">These are general guidelines. What works depends on your experience, ability, goals and recovery, so not every recommendation will suit everyone. Put good technique and gradual progress first.</p>
+      <div id="recommendations-content"></div>
+    </section>
+
+    <section id="stretches" class="page">
+      <h1>Stretches &amp; Mobility</h1>
+      <p class="muted">Welcome to the stretches and mobility tab! Here you can find dynamic stretches, static stretches, and information for all your stretching, mobility and recovery needs.</p>
+      <div id="stretches-content"></div>
+    </section>
+
+    <section id="plan" class="page">
+      <h1>My Workout Plan</h1>
+      <p class="muted">Welcome to your workout plan tab! Here you can view, edit, save and export your own workouts.</p>
+      <div class="actions">
+        <button class="btn primary" id="save-plan">Save plan</button>
+        <button class="btn" id="load-plan">Load plan</button>
+        <button class="btn" id="export-plan">Export</button>
+      </div>
+      <p class="note">Plans are saved in this browser only. Export a copy to keep it.</p>
+      <div id="week"></div>
+      <h2>Weekly volume tracker</h2>
+      <p class="muted">Planned sets for each muscle group. Only primary muscles are counted. More than 20 sets may be more than you need.</p>
+      <div id="volume"></div>
+      <h2>How to use your planner</h2>
+      <div id="planner-help"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="overlay" hidden><div class="dialog" role="dialog" aria-modal="true"></div></div>
+  <div id="toast" role="status"></div>
+
+  <script>
+/* All the website's content. To add an exercise, copy one block in EXERCISES. */
+
+const GROUPS = [
+  { title: 'Upper body', ids: ['chest', 'shoulders', 'biceps', 'triceps', 'forearms'] },
+  { title: 'Back', ids: ['lats', 'upperback', 'lowerback'] },
+  { title: 'Core', ids: ['core', 'abs', 'obliques'] },
+  { title: 'Lower body', ids: ['quads', 'hamstrings', 'glutes', 'adductors', 'abductors', 'calves'] }
+];
+
+const MUSCLES = {
+  chest: ['Chest', 'Your chest has two main regions below the collarbone. The clavicular head sits closest to your collarbone and helps lift your arm forward and upward. The sternal head is the larger of the two and helps pull a raised arm down and back toward your ribs. Both bring your arm across your body.'],
+  shoulders: ['Shoulders', 'Your front delts lift your arm forward and overhead. Your side delts raise your arm out to the side. The rear delts are also part of the shoulder, but you will find them in the Upper back section.'],
+  biceps: ['Biceps', 'The biceps are at the front of your upper arm and make up about one third of it. They have a short head and a long head, and both help you bend your elbow. Underneath is the brachialis, a separate muscle that helps you curl with any hand position.'],
+  triceps: ['Triceps', 'The triceps are at the back of your upper arm and make up about two thirds of it. They have three heads (medial, long and lateral). Their main job is to straighten your arm.'],
+  forearms: ['Forearms', 'Your forearms contain many small muscles, including the wrist flexors, wrist extensors and brachioradialis. Together they move your wrist, rotate your forearm and give you grip strength.'],
+  lats: ['Lats', 'The lats run from your lower back up to your upper arm. They are used in many pulling movements. Training them can make your back look wider and more defined.'],
+  upperback: ['Upper back', 'This area includes the middle and lower traps, rhomboids, rear delts and teres major. They work as a team to control your shoulder blades and pull your upper arms backward.'],
+  lowerback: ['Lower back (erectors)', 'The erectors are the large muscles that run along your spine. They help you straighten your back and keep your spine stable.'],
+  core: ['Core', 'Your core is a group of muscles that includes the abs, obliques and lower back, along with deeper muscles under the abs. It helps keep you stable during many exercises.'],
+  abs: ['Abs', 'The abs sit between your chest and your hips. Their main job is to bend your spine forward.'],
+  obliques: ['Obliques', 'The internal and external obliques are on the sides of your torso. They help you bend to the side and twist.'],
+  quads: ['Quadriceps', 'The quadriceps are four muscles at the front of your thigh: the rectus femoris, vastus intermedius, vastus lateralis and vastus medialis. They straighten your knee.'],
+  hamstrings: ['Hamstrings', 'The hamstrings are three muscles at the back of your thigh: the biceps femoris, semitendinosus and semimembranosus. They bend your knee and help move your hips forward.'],
+  glutes: ['Glutes', 'The glutes are three muscles: the gluteus maximus, medius and minimus. They drive your hips forward and keep your pelvis steady.'],
+  adductors: ['Adductors', 'The adductors are your inner thigh muscles. They pull your legs in toward each other.'],
+  abductors: ['Abductors', 'The abductors are on the outer side of your hips and include the gluteus medius and minimus. They move your legs out, away from your body.'],
+  calves: ['Calves', 'Your calves include the gastrocnemius and the soleus, which sits underneath it. They let you rise onto your toes.']
+};
+
+/* One exercise:
+   exercise(name, equipment, primary, secondary, how to do it, extra)
+   primary and secondary decide where it shows up. Only primary is counted in the tracker.
+   extra can hold: focus (which part of the muscle), also (other helpers), note (safety, shows a *). */
+function exercise(name, equipment, primary, secondary, how, extra = {}) {
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const list = (text) => (text ? text.split(' ') : []);
+  return { id, name, equipment, primary: list(primary), secondary: list(secondary), how, ...extra };
+}
+
+const DEADLIFT_NOTE = 'Do every deadlift with good form and never ego lift. This lowers your risk of a serious injury.';
+const LOCK_NOTE = 'Do not lock out your knees. Before adding weight, be sure you can lift it comfortably for several repetitions, and build up gradually.';
+
+const EXERCISES = [
+  /* Chest */
+  exercise('Incline Dumbbell Press', 'Incline bench and dumbbells', 'chest', 'shoulders triceps', 'Set the bench at an incline and choose a suitable weight. Press up, keeping a slight bend in your elbows and your wrists in line with your forearms. Control the weight both up and down.', { focus: 'Clavicular (upper) chest' }),
+  exercise('Flat Dumbbell Press', 'Flat bench and dumbbells', 'chest', 'shoulders triceps', 'Lie on a flat bench and press the dumbbells up, keeping a slight bend in your elbows and your wrists in line with your forearms. Lower them with control.', { focus: 'Sternal chest' }),
+  exercise('Decline Dumbbell Press', 'Decline bench and dumbbells', 'chest', 'shoulders triceps', 'Secure your legs on a decline bench. Press the dumbbells up with control, keeping your elbows slightly bent.', { focus: 'Lower fibres of the sternal chest' }),
+  exercise('Bench Press', 'Bench, barbell and weight plates', 'chest', 'triceps shoulders', 'Lie flat on the bench with your eyes under the bar and your feet planted firmly. Lift the bar off the rack, lower it to your chest with control, then press it back up.', { focus: 'Sternal chest', note: 'Use a spotter, and choose a weight you can control with good technique.' }),
+  exercise('Pec Deck', 'Pec deck machine', 'chest', '', 'Choose a weight you can control. Bring your hands together in front of you, as if you are hugging a large tree. Open your arms again slowly.', { focus: 'Sternal chest' }),
+  exercise('Cable Flys', 'Two cables with D-handles', 'chest', '', 'Set both handles a little below shoulder height. Step forward into a staggered stance and brace your core. With your chest proud, bring the handles together.', { focus: 'Sternal chest' }),
+  exercise('Low-to-High Cable Flys', 'Two cables with D-handles', 'chest', '', 'Set both handles low. Step forward into a staggered stance, brace your core, and bring the handles together at a higher point.', { focus: 'Clavicular (upper) chest' }),
+  exercise('High-to-Low Cable Flys', 'Two cables with D-handles', 'chest', '', 'Set both handles high. Step forward into a staggered stance, brace your core, and bring the handles together at a lower point.', { focus: 'Lower fibres of the sternal chest' }),
+  exercise('Chest Dips', 'Parallel bars, slightly wider than shoulder width', 'chest', 'triceps', 'Start with straight arms and your shoulders pushed down, away from your ears. Lean your chest forward, bend your knees, lower yourself with control, then press back up.', { focus: 'Sternal chest' }),
+  exercise('Seated Chest Press', 'Seated chest press machine', 'chest', 'triceps', 'Set the weight, lift your chest and grip the handles. Press forward with your wrists in line with your forearms, then return slowly.', { focus: 'Sternal chest' }),
+  exercise('Push-Ups', 'No equipment', 'chest', 'shoulders triceps core', 'Start in a plank position with your hands slightly wider than your shoulders. Brace your core, bend your elbows to lower your chest, then push back up with your body straight.', { focus: 'Clavicular and sternal chest' }),
+  exercise('Incline Smith Machine Press', 'Incline bench, Smith machine and weights', 'chest', 'shoulders triceps', 'Place the bench so the bar lines up with your upper chest. Lift your chest and press up, stopping just short of fully straight arms.', { focus: 'Clavicular and sternal chest' }),
+
+  /* Back */
+  exercise('Lat Pulldown', 'Lat pulldown machine with a wide bar', 'lats', 'biceps upperback', 'Grab the bar outside shoulder width and secure your legs under the pad. Pull the bar down to your upper chest without leaning far back, then let it rise slowly.'),
+  exercise('Cable Row', 'Cable row machine with a close grip handle', 'lats upperback', 'biceps', 'Plant your feet on the pads with your knees slightly bent. With a straight back, reach forward, then pull until your elbows are level with or behind your torso.'),
+  exercise('Dumbbell Shrugs', 'Heavy dumbbells', 'upperback', 'forearms', 'Hold the dumbbells by your hips with straight arms and lean forward slightly. Shrug your shoulders up and pinch your shoulder blades together, then lower.', { focus: 'Upper and middle traps' }),
+  exercise('Rear Delt Flies', 'Rear delt fly machine (usually a pec deck)', 'upperback', '', 'Start with the handles almost touching in front of you. With straight or slightly bent arms, open them until your arms are level with your shoulders.', { focus: 'Rear delts' }),
+  exercise('Wide Grip Row', 'Cable row machine with a wide grip handle', 'upperback', 'lats', 'Grip outside shoulder width with your knees slightly bent. With a straight back, reach forward, then pull the handle to your stomach.', { focus: 'Rear delts, rhomboids and middle traps' }),
+  exercise('Lat Pullover', 'Cable with a rope or V-bar', 'lats', 'upperback chest', 'Set the cable high and lean forward slightly. With your arms straight or slightly bent, pull the handle down to your hips, then return slowly. Do not bend your elbows further.'),
+  exercise('Pull-Ups', 'Pull-up bar', 'lats', 'biceps upperback', 'Hang with your hands outside shoulder width. Pull until your chin is over the bar, then lower with control. Do not swing.'),
+  exercise('Barbell Rows', 'Barbell and weight plates', 'lats upperback', 'biceps core lowerback', 'Grip just outside shoulder width. Hinge at your hips to about 45 degrees with a flat back, brace your core, and pull the bar to your lower ribs.'),
+  exercise('Chest-Supported T-Bar Row', 'T-bar row machine and weight plates', 'lats upperback', 'biceps lowerback', 'Rest your chest on the pad, with its top edge below your collarbone. Use a wide grip, pull with your elbows out, and squeeze your shoulder blades together at the top.'),
+  exercise('Kelso Shrugs', 'Incline bench and dumbbells', 'upperback', 'lowerback', 'Lie chest-down on an incline bench with your arms hanging straight. Pinch your shoulder blades together, pause for a second, then lower.', { focus: 'Middle and lower traps and rhomboids' }),
+  exercise('Face Pulls', 'Cable machine and rope', 'upperback', 'biceps core', 'Set the rope above shoulder height and lean back with your core braced. Pull toward your face with your elbows out to the sides.', { focus: 'Rear delts, middle and lower traps' }),
+  exercise('Single-Arm Lat Pulldown', 'Lat pulldown with two cables and D-handles', 'lats', 'biceps upperback', 'Secure your legs under the pad. With a straight back, pull one handle down toward your chest, return it slowly, and then switch arms.'),
+
+  /* Shoulders */
+  exercise('Shoulder Press', 'Machine, or dumbbells and an upright bench', 'shoulders', 'triceps chest', 'Sit upright with the weights just above your shoulders. Press up without locking your elbows, keeping your wrists in line with your forearms, then lower with control.', { focus: 'Front and side delts' }),
+  exercise('Lateral Raises', 'Dumbbells or a cable', 'shoulders', '', 'Lean forward slightly and keep a small bend in your elbows. Raise your arms out to the sides until they are level with your shoulders, then lower slowly. With a cable, hold a support with your other hand.', { focus: 'Side delts' }),
+  exercise('Front Raises', 'Dumbbells or a cable', 'shoulders', 'chest', 'Stand tall with your core braced. Raise the weight with a straight arm to eye level, then lower it with control.', { focus: 'Front delts' }),
+  exercise('Barbell Overhead Press', 'Squat rack, barbell and weight plates', 'shoulders', 'triceps chest', 'Set the rack to your height. Start with the bar at your collarbone, brace, and press it straight overhead. Lower it with control.', { focus: 'Front and side delts', note: 'Set the safety arms correctly and never ego lift.' }),
+  exercise('Seated Arnold Press', 'Upright bench and dumbbells', 'shoulders', 'triceps', 'Kick the dumbbells up with your legs and press with your elbows out. Turn your wrists as you move, so your palms face the other way, and reverse the turn on the next part of the repetition.', { focus: 'Front and side delts' }),
+  exercise('Incline Dumbbell Front Raises', 'Bench set to about 75 degrees and dumbbells', 'shoulders', 'chest', 'Lean back on the bench with your arms hanging. Raise the dumbbells to shoulder height with straight arms, then lower slowly.', { focus: 'Front delts' }),
+  exercise('Seated Dumbbell Lateral Raises', 'Bench and dumbbells', 'shoulders', '', 'Sit with the dumbbells at your sides. With straight or slightly bent arms, raise them to shoulder height without using momentum.', { focus: 'Side delts' }),
+  exercise('Upright Rows', 'Barbell, EZ bar or dumbbells', 'shoulders', 'upperback', 'Stand tall and pull the weight up close to your body, leading with your elbows until they reach shoulder height. Lower slowly.', { focus: 'Side delts' }),
+  exercise('Smith Machine Overhead Press', 'Smith machine, upright bench and weights', 'shoulders', 'triceps chest', 'Place the bench so the bar travels just in front of your face. Press up, stopping just short of fully straight arms, then lower smoothly.', { focus: 'Front and side delts' }),
+  exercise('Plate Front Raises', 'Weight plate', 'shoulders', 'chest', 'Stand with your feet shoulder width apart and hold a plate with both arms straight. Raise it to eye level without swinging, then lower.', { focus: 'Front delts' }),
+
+  /* Biceps */
+  exercise('Incline Curl', 'Incline bench and dumbbells', 'biceps', 'forearms', 'Sit back on an incline bench and let your arms hang with your palms facing forward. Curl up without swinging, then lower slowly.', { focus: 'Biceps' }),
+  exercise('Hammer Curl', 'Dumbbells', 'biceps forearms', '', 'Hold the dumbbells with your thumbs pointing up. Curl toward your shoulders without jerking, then lower with control.', { focus: 'Brachialis and brachioradialis' }),
+  exercise('EZ Bar Curl', 'EZ bar (add plates if needed)', 'biceps', 'forearms', 'Hold the bar at your hips with your palms facing forward. Curl it up without swinging, then lower slowly.', { focus: 'Biceps' }),
+  exercise('Cable Curl', 'Cable with a straight or EZ bar', 'biceps', 'forearms', 'Set the cable low. Grip with your palms up, step back and lean back slightly. Curl without momentum, then lower to your hips.', { focus: 'Biceps' }),
+  exercise('Bayesian Bicep Curl', 'Cable with a single D-handle', 'biceps', 'forearms', 'Set the cable at its lowest point. Face away, step forward so your arm is behind you, and curl without moving your elbow.', { focus: 'Biceps' }),
+  exercise('Cable Hammer Curl', 'Cable with a rope or V-bar', 'biceps forearms', '', 'Set the cable low and grip with your thumbs up. Lean back slightly, curl toward your shoulders, then lower slowly.', { focus: 'Brachialis and brachioradialis' }),
+  exercise('Preacher Curl', 'Preacher bench, or a bench and dumbbell', 'biceps', 'forearms', 'Rest the back of your upper arm on the pad with your feet planted. Curl with your palm up. Lower with control and stop just short of fully straight.', { focus: 'Biceps' }),
+  exercise('Reverse Curls', 'Cable with a bar, or dumbbells', 'forearms biceps', '', 'Grip with your palms facing down and your wrists in line with your forearms. Curl up and down without swinging.', { focus: 'Brachioradialis and brachialis' }),
+
+  /* Triceps */
+  exercise('Tricep Pushdowns', 'Cable machine and any attachment', 'triceps', '', 'Set the cable high. Keep your elbows at your sides, press down until your arms are straight, then let the handle rise slowly. Avoid leaning your body weight on it.', { focus: 'Lateral and medial heads' }),
+  exercise('Overhead Extension', 'Cable machine and attachment', 'triceps', '', 'Face away from the cable with the handle overhead. Bend your elbows to lower it toward your neck, then straighten your arms. Keep your elbows close to your head.', { focus: 'Long head' }),
+  exercise('Tricep Push-Ups', 'No equipment', 'triceps', 'chest', 'Start in a plank with your hands by your ribs. Lower your chest slowly, then push up until your elbows are straight. Keep your body in a straight line.', { focus: 'All three heads' }),
+  exercise('JM Press', 'Smith machine and flat bench', 'triceps', 'shoulders chest', 'Lie so the top of your chest is under the bar and grip at shoulder width. Lower it with your elbows close to your torso and rolling slightly forward, until your forearms meet your biceps, then press.', { focus: 'All three heads', note: 'This is an advanced movement. Set the safety stops and start very light.' }),
+  exercise('Tricep Dips', 'Parallel bars at shoulder width', 'triceps', 'shoulders chest', 'Start with straight arms and your shoulders down. Keep your torso upright and your legs bent. Lower until your upper arms are level with the floor, then press up.', { focus: 'All three heads' }),
+  exercise('Skull Crushers', 'Flat bench and an EZ bar or barbell', 'triceps', '', 'Lie on the bench holding the bar over your chest with a narrow grip. Keep your upper arms still and bend your elbows to lower the bar toward your forehead, then straighten them.', { focus: 'Long head', note: 'The bar passes over your face, so use a light weight and a spotter while you learn.' }),
+  exercise('Close-Grip Bench Press', 'Bench press or Smith machine with weights', 'triceps chest', 'shoulders', 'Grip at shoulder width. Lower the bar to your chest with your elbows close to your torso, then press until your arms are straight.', { focus: 'All three heads', note: 'Use a spotter on a bench press. On a Smith machine, set the safety stops.' }),
+
+  /* Forearms */
+  exercise('Barbell Wrist Curls', 'Flat bench and barbell', 'forearms', '', 'Sit and rest your forearms on the bench with your wrists just past the edge and palms up. Let the bar roll down to your fingertips, then curl it back up with your hands and wrists.', { focus: 'Wrist flexors' }),
+  exercise('Reverse Barbell Wrist Curls', 'Flat bench and barbell', 'forearms', '', 'Rest your forearms on the bench with your palms facing down. Lower the bar, then raise your knuckles as high as you comfortably can.', { focus: 'Wrist extensors' }),
+  exercise('Farmers Carry', 'Heavy dumbbells or plates', 'forearms upperback core', '', 'Hold a weight at each side, stand upright and walk. Keep going for a set time or until your grip gives out.', { focus: 'Grip and upper traps' }),
+  exercise('Static Hold', 'Heavy dumbbells or plates', 'forearms upperback', 'core', 'Stand tall with your feet shoulder width apart and hold the weights until a set time or until your grip gives out.', { focus: 'Grip and wrist flexors' }),
+  exercise('Reverse Cable Wrist Curls', 'Cable, straight bar and bench', 'forearms', '', 'Sit facing the cable with your forearms resting on the bench or your thighs, palms down. Raise your knuckles slowly, then lower slowly.', { focus: 'Wrist extensors' }),
+
+  /* Core */
+  exercise('Cable Crunches', 'Cable, rope or D-handles, and a mat', 'abs', 'obliques core', 'Kneel and hold the handles near your head. Keep your hips still and curl your upper body down, then return slowly.', { focus: 'Upper abs' }),
+  exercise('Plank', 'No equipment', 'core', 'abs obliques glutes', 'Support yourself on your forearms and toes with your body in a straight line. Hold for your chosen time, and stop if you cannot keep good form.'),
+  exercise('Russian Twists', 'A weight plate, dumbbell or kettlebell', 'obliques', 'core abs', 'Sit with your back straight and your feet lifted. Turn your torso to move the weight from side to side.'),
+  exercise('Leg Raises', 'Roman chair, or no equipment', 'abs', 'obliques core', 'Lie down or support yourself on a roman chair. Slowly raise your legs to hip height or a little above, then lower with control.', { focus: 'Lower abs' }),
+  exercise('Side Plank', 'No equipment', 'obliques core', 'glutes abs', 'Lie on your side with your elbow under your shoulder and your feet stacked. Lift your hips until your body is straight. Hold, then switch sides.'),
+  exercise('Bicycle Crunches', 'No equipment', 'obliques abs', 'core', 'Lie on your back with your hands behind your head and your legs raised. Turn one elbow toward the opposite knee while you straighten the other leg, then switch.'),
+  exercise('Ab Rollouts', 'Ab roller', 'core abs', 'obliques lats', 'Kneel with the roller under your shoulders. Roll out as far as you can without your lower back sagging, pause, then roll back.'),
+  exercise('Crunches', 'No equipment', 'abs', 'obliques core', 'Lie on your back with your knees bent and your hands on your torso or behind your head. Curl your shoulders toward your knees without momentum, then lower slowly.', { focus: 'Upper abs' }),
+
+  /* Quadriceps */
+  exercise('Leg Extension', 'Leg extension machine', 'quads', '', 'Set the seat so the pad rests between your shin and foot. Straighten your legs, pause for a second, then lower while keeping tension on your thighs.'),
+  exercise('Barbell Squats', 'Squat rack, barbell and weight plates', 'quads glutes', 'adductors lowerback calves', 'Rest the bar across your upper back and step out, with your feet slightly wider than your shoulders. Squat until your hips are level with or below your knees, then stand up. Keep your feet planted and the bar moving in a straight line.', { note: 'Set the safety arms just below your lowest bar position, and use a spotter if you are unsure about the weight.' }),
+  exercise('Leg Press (Quad Focus)', 'Leg press machine and weights', 'quads', 'glutes adductors hamstrings', 'Set the seat and safety stops. Place your feet low and close together, fully on the plate. Lower until just before your tailbone lifts, then press up.', { note: LOCK_NOTE }),
+  exercise('Bulgarian Split Squats', 'Bench, with dumbbells or a Smith machine', 'quads glutes', 'adductors abductors', 'Rest your back foot on a bench. Keeping your body upright, bend your front leg to squat down, then push back up.', { note: 'If you are new, start with body weight only. Place your front foot far enough forward that its heel stays down.' }),
+  exercise('Hack Squat', 'Hack squat machine and weights', 'quads', 'glutes adductors calves', 'Stand with your back on the pad and your feet low at shoulder width. Release the safety handles and squat until your thighs are level with the platform or lower, then push up.', { note: 'Do not lock out your knees under heavy weight.' }),
+  exercise('Sissy Squats', 'A stable support to hold', 'quads', 'core calves', 'Hold a support and rise onto the balls of your feet. Lean back in a straight line from knees to head as your knees travel forward, then drive back up.', { note: 'This places a lot of stress on your knees. Start with a small range and stop if you feel pain.' }),
+  exercise('Zercher Squats', 'Squat rack, barbell and weights', 'quads glutes', 'core biceps forearms lowerback upperback', 'Hold the bar in the crooks of your elbows with your hands together. Step back, feet shoulder width apart, squat until your hips are about level with your knees, then drive up.', { note: 'Pad the bar if it hurts your arms, and set the safety arms correctly.' }),
+  exercise('Walking Lunges', 'Dumbbells and space to walk', 'quads glutes', 'adductors hamstrings abductors', 'Holding dumbbells at your sides, step forward and lower your body until both knees are bent to about 90 degrees. Push through your front foot and step into the next lunge.'),
+  exercise('Pendulum Squats', 'Pendulum squat machine and weights', 'quads', 'glutes adductors', 'Place your shoulders under the pads and your feet low on the plate. Release the safety lock, lower until your knees are fully bent, then drive up.', { note: 'Do not lock your knees, and never ego lift.' }),
+  exercise('Wall Sit', 'A sturdy wall', 'quads', 'glutes calves', 'With your back flat on the wall, walk your feet forward and slide down until your knees are at 90 degrees, above your ankles. Hold for your chosen time.'),
+
+  /* Hamstrings */
+  exercise('Seated Leg Curl', 'Leg curl machine', 'hamstrings', 'calves', 'Rest the back of your ankles on the pad and hold the handles to stay seated. Curl your legs down and back, then return slowly without losing tension.'),
+  exercise('Lying Leg Curl', 'Lying leg curl machine', 'hamstrings', 'calves', 'Lie face down with your knees just off the bench and the pad above your heels. Curl toward your glutes, squeeze briefly, then lower with control.'),
+  exercise('Standing Single-Leg Cable Curl', 'Cable and ankle cuff', 'hamstrings', 'calves core', 'Set the cable low. Hold a support, keep your knees level, and curl one heel toward your glutes, then lower slowly.'),
+  exercise('Stiff Leg Deadlift (SLDL)', 'Barbell and weight plates', 'hamstrings glutes', 'lowerback abductors calves core', 'Stand with the bar over the middle of your feet. Keep your knees straight or very slightly bent and your back flat. Push your hips back to lower the bar, only as far as your back stays flat, then drive your hips forward.', { note: DEADLIFT_NOTE }),
+  exercise('Romanian Deadlift (RDL)', 'Barbell and weight plates', 'hamstrings glutes lowerback', 'adductors upperback forearms', 'Stand holding the bar with your knees slightly bent and your back flat. Push your hips back with the bar close to your legs. Lower only as far as your back stays flat, then drive your hips forward.', { note: DEADLIFT_NOTE }),
+  exercise('Good Mornings', 'Barbell in a squat rack or Smith machine', 'hamstrings lowerback', 'glutes adductors core', 'Rest the bar on your upper back with your knees slightly bent. Brace and push your hips back until your torso is nearly level with the floor, keeping your back flat. Drive your hips forward to stand.', { note: 'Set the safety arms, and try the movement without weight first.' }),
+  exercise('Trap Bar Deadlift', 'Trap bar and weights', 'glutes quads hamstrings', 'lowerback upperback forearms', 'Stand inside the bar with your feet about hip width apart. Grip the handles, flatten your back, brace, and stand up tall without leaning back. Lower with control.', { note: DEADLIFT_NOTE }),
+
+  /* Glutes and lower back */
+  exercise('Conventional Deadlift', 'Barbell and weight plates', 'glutes lowerback', 'hamstrings quads upperback forearms core', 'Stand with the bar over the middle of your feet. Grip it outside your legs, lift your chest and flatten your back. Brace and drive through your feet until you stand tall, then lower with control.', { note: DEADLIFT_NOTE }),
+  exercise('Back Extensions', 'Back extension bench', 'lowerback glutes', 'hamstrings upperback core', 'Set the pad just below your hip bones. Keep your back straight and your core braced. Bend forward at the hips, then squeeze your glutes and lower back to return to a straight line. Hold a plate to make it harder.'),
+  exercise('Hip Thrusts', 'Bench with a barbell, or a machine', 'glutes', 'hamstrings quads adductors core', 'Rest your upper back on a bench with the padded bar across your hips. Tuck your chin, push through your feet until your torso and thighs form a straight line, squeeze, then lower.'),
+  exercise('Cable Glute Kickbacks', 'Cable and ankle cuff', 'glutes', 'hamstrings abductors core', 'Set the cable low and face it, holding the frame. Lean forward slightly and kick one leg back and up until your glute fully tightens, then lower.'),
+  exercise('Leg Press (Glute Focus)', 'Leg press machine and weights', 'glutes', 'quads adductors', 'Place your feet high on the plate, wider than your shoulders. Lower until just before your tailbone lifts, then press up.', { note: LOCK_NOTE }),
+  exercise('Sumo Deadlift', 'Barbell and weight plates', 'glutes adductors', 'quads lowerback upperback forearms core', 'Stand wide with your toes turned out and the bar over the middle of your feet. Grip inside your legs, push your knees out, flatten your back and stand tall. Lower slowly.', { note: DEADLIFT_NOTE }),
+
+  /* Calves */
+  exercise('Standing Calf Raise', 'Smith machine and a step', 'calves', '', 'Stand with the front of your feet on the step and your legs straight. Let your heels drop for a stretch, rise as high as you can, and pause.', { focus: 'Gastrocnemius', note: 'Set the safety stops correctly and choose a weight you can control.' }),
+  exercise('Sitting Calf Raise', 'Calf raise machine, or a bench, step and plates', 'calves', '', 'Sit with the weight resting on your knees and the front of your feet raised. Lower your heels, push up, and pause.', { focus: 'Soleus' }),
+  exercise('Leg Press Calf Raises', 'Leg press machine and weights', 'calves', '', 'Place the front of your feet on the plate with your heels off it and your knees slightly bent. Push through your toes, then lower your heels and pause.', { focus: 'Gastrocnemius', note: 'Keep the safety stops engaged the whole time.' }),
+
+  /* Adductors and abductors */
+  exercise('Adductor Machine', 'Adductor machine', 'adductors', '', 'Adjust the seat to fit you. Press your knees together, then let them move apart slowly without losing tension.'),
+  exercise('Abductor Machine', 'Abductor machine', 'abductors', '', 'Adjust the seat to fit you. Push your knees apart, then bring them back together slowly without losing tension.'),
+  exercise('Cable Hip Adductions', 'Cable and ankle cuff', 'adductors', '', 'Stand side-on with the cuff on the leg nearest the cable. Pull that leg across the front of your standing leg, keeping your torso upright, then return slowly.'),
+  exercise('Cable Hip Abductions', 'Cable and ankle cuff', 'abductors', '', 'Stand side-on with the cuff on the leg farthest from the cable. Sweep that leg out to the side, keeping your torso upright, then return slowly.')
+];
+
+/* Each section: [heading, grey intro, [[title, text], ...]]. Blank lines in text make new paragraphs. */
+const RECOMMENDATIONS = [
+  ['Training fundamentals', 'The key words you will see across Lift Right.', [
+    ['Repetitions (reps)', 'A repetition is one complete movement of an exercise. For example, 3 sets of 10 repetitions means 10 in a row, a rest, and then two more rounds, for 30 repetitions in total.'],
+    ['Sets', 'A set is a group of repetitions done one after another without resting.'],
+    ['Training volume', 'Training volume is the amount of work you do in a workout or a week. One way to measure it is sets × repetitions × weight. Gradually adding volume over time helps you build muscle and strength.'],
+    ['Progressive overload', 'Progressive overload means making your training a little harder over time, so your muscles keep adapting. You can add weight, do more repetitions, or improve your technique and control.'],
+    ['Failure', 'Failure is the point where you cannot complete another repetition with proper form.'],
+    ['Repetitions in reserve (RIR)', 'This is the number of extra repetitions you could have done before reaching failure. For many sets, stopping with 1 to 3 in reserve works well.'],
+    ['Mechanical tension', 'This is the pulling and stretching force on your muscle fibres during a set. It is considered the main driver of muscle growth.'],
+    ['Range of motion (ROM)', 'This is how far a joint moves during an exercise. Training through a full, comfortable range of motion helps stimulate muscle growth.'],
+    ['Rest periods', 'This is the break between sets. Heavy exercises that use several joints often need 2 to 5 minutes. Lighter exercises that use one joint often need 60 to 90 seconds.'],
+    ['Muscle recovery', 'Your muscles repair and grow stronger while you rest and sleep. This often takes about 24 to 72 hours, depending on the workout and the person.'],
+    ['Compound exercises', 'These work several muscle groups at once and usually let you lift the most weight. Examples include squats, deadlifts, bench presses and overhead presses.'],
+    ['Isolation exercises', 'These target one muscle group. They help with weaker muscles and extra volume. Examples include bicep curls, tricep pushdowns, lateral raises and leg extensions.'],
+    ['Hypertrophy training', 'Training aimed at making muscles bigger. It usually uses moderate to higher repetitions, with sets taken close to failure. It also builds strength.'],
+    ['Strength training', 'Training aimed at lifting more weight, as powerlifters do. It usually uses heavier weights and fewer repetitions. It also builds muscle.'],
+    ['Warm-up sets', 'Lighter sets done before your working sets to practise the movement and prepare your muscles and joints for heavier weight.'],
+    ['Working sets', 'The main, challenging sets of an exercise. They use enough weight and effort to drive muscle and strength gains.'],
+    ['Training intensity', 'This is how heavy a weight is compared with the most you could lift once, or how close you take a set to failure. It should be hard enough to make progress but not so hard that you cannot recover.'],
+    ['Superset', 'Two exercises done back to back with little or no rest, often for opposite muscles such as chest and back. It saves time.'],
+    ['Deloading', 'A planned period, usually about a week, with less volume, less intensity or both. It helps you recover from built-up fatigue.'],
+    ['Proper technique', 'Good technique lowers your risk of injury and helps the target muscles do the work.'],
+    ['Exercise selection', 'Choose exercises that fit your goals and equipment, work the muscle you want, and feel comfortable without pain.'],
+    ['Training consistency', 'The most important factor for long-term progress, because your body needs repeated training over time to adapt.']
+  ]],
+  ['Workout splits', 'Popular ways to divide your training across a week. None is the best for everyone.', [
+    ['PPL (Push, Pull, Legs)', 'This split groups muscles by movement. Push days train your chest, shoulders and triceps. Pull days train your back, biceps and rear delts. Leg days train your quadriceps, hamstrings, glutes and calves.\n\nYou can run it 3 days a week, or twice through for 6 days.'],
+    ['PPLUL (Push, Pull, Legs, Upper, Lower)', 'This is a 5 day split. You do push, pull and legs early in the week, take a rest day, then finish with an upper body day and a lower body day.\n\nIt suits lifters who want to train each muscle twice a week without going 6 days.'],
+    ['Arnold Split', 'This split has three workouts: chest and back, shoulders and arms, and legs. You do them twice, for 6 training days and 1 rest day. It was made popular by Arnold Schwarzenegger.\n\nIt suits lifters who want to focus on their shoulders and arms.'],
+    ['FBEOD (Full Body Every Other Day)', 'You train your whole body, then rest the next day, which averages about 3.5 sessions a week. Each workout usually has 1 or 2 exercises for each muscle group.\n\nIt suits lifters who can manage longer sessions.'],
+    ['Upper/Lower', 'You alternate between upper and lower body days, for example: upper, lower, rest, upper, lower, rest, rest. Upper days cover your chest, back, shoulders and arms. Lower days cover your legs, glutes, calves and abs.\n\nIt is a balanced choice for many lifters.']
+  ]],
+  ['General training advice', 'Common questions from new lifters.', [
+    ['How do I choose my workout split?', 'Think about how many days you can train, how long each session can be, and how you like to organise your workouts. Your recovery, equipment and goals matter too. Always leave enough rest days.'],
+    ['How do I choose exercises?', 'Lift Right suggests the following each time you train these muscles.\n\nUpper body: 2 to 3 chest exercises (cover both heads), 2 for triceps, 2 for biceps (include one for the brachialis), 2 for shoulders (front and side delts), 2 for abs and obliques, 3 to 5 for your back (lats, traps and rear delts, and lower back), and optionally 1 to 2 for forearms.\n\nLower body: 1 calf exercise, 1 hamstring curl, 2 or more quadriceps exercises (such as a press or squat and a leg extension), 1 hip hinge such as an RDL, and 2 for the inner and outer hips.\n\nBeginners can start with fewer and build up.'],
+    ['How many sets do I perform?', '10 to 20 hard sets per muscle group each week is a common guideline. Around 10 is a solid target to start with. For most people, 2 to 3 sets per exercise works well.'],
+    ['How do I choose repetitions?', 'Match them to your goal. For strength on heavy compound lifts, about 3 to 6 repetitions. For muscle growth, about 6 to 12 works well for most exercises. For muscular endurance, about 12 to 20. In each case, the last few repetitions should feel challenging while your form stays good.'],
+    ['What weight do I select?', 'Choose a weight you can lift safely with good form. A useful start is 8 to 12 clean repetitions for isolation exercises and 6 to 8 for compound exercises. Spend your first few weeks learning the movements.\n\nIf you get tired across your sets, lower the weight a little so you can keep a full range of motion.'],
+    ['How do I progress over time?', 'Ask your body to do slightly more than it is used to.\n\nAdd repetitions: work from the bottom of a range to the top, such as 8 up to 12.\n\nAdd load: once you reach the top with good technique, increase the weight by the smallest step.\n\nImprove control: use the same weight and repetitions with a slower lowering phase and no momentum.'],
+    ['Why does consistency matter?', 'Lifting provides the spark for muscle growth, but real change comes from repeating it over months and years. Regular practice also helps you master each movement, which makes you stronger.'],
+    ['Why does recovery matter?', 'Lifting creates stress in your muscles. They repair and adapt while you sleep and rest. Take at least 1 rest day a week (many beginners do well with 2 or more) and aim for 7 to 9 hours of sleep a night.']
+  ]]
+];
+
+const stretch = (name, how, muscles, amount, when, care) => [name, `${how}\n\nMuscles: ${muscles}\nHow much: ${amount}\nWhen: ${when}\nTake care: ${care}`];
+
+const STRETCHES = [
+  ['Dynamic stretches', 'Active, controlled movements to do before training.', [
+    stretch('Leg Swings', 'Hold a wall for balance. Swing your outside leg forward and back, or swing it side to side across the front of your body.', 'hip flexors, hamstrings, glutes, calves, adductors and abductors', '10 to 15 swings per leg, 1 to 2 sets', 'before lower body workouts, running or sprinting', 'start small. Do not kick hard or arch your lower back to swing higher.'),
+    stretch('Arm Circles', 'Hold one or both arms straight out and make slow, large circles, then reverse.', 'deltoids, rotator cuff, traps and chest', '10 to 15 circles each way, 1 to 2 sets', 'before any upper body session', 'keep your shoulders relaxed and the movement smooth, especially if you have had shoulder problems.'),
+    stretch('Walking Lunges', 'Stand with your hands on your hips. Step forward and lower your body until both knees are bent to about 90 degrees. Push through your front foot and step into the next lunge.', 'quadriceps, glutes, hamstrings, hip flexors and calves', '8 to 12 steps per leg, 1 to 2 sets', 'before lower body sessions, running or field and court sports', 'keep your torso upright, your front knee from caving in and your front heel down.'),
+    stretch('Torso Twists', 'Stand with your feet about shoulder width apart and knees slightly bent. With your hands near your chest and elbows at shoulder height, rotate smoothly from side to side, letting your back heel pivot.', 'obliques, core, lower back, chest and shoulders', '10 to 15 twists per side, or 20 to 30 seconds, 1 to 2 sets', 'before full body or upper body sessions, running or rotational sports', 'do not whip your spine at the end of a twist.'),
+    stretch('High Knees', 'Stand tall with your elbows at 90 degrees and palms down. Jog on the spot, driving each knee up to touch your hand.', 'hips, calves, glutes and core', '20 to 30 seconds', 'at the end of a warm-up, before running or a lower body session', 'do not lean back or stomp.')
+  ]],
+  ['Static stretches', 'Held positions to do after training.', [
+    stretch('Standing Quadriceps Stretch', 'Stand tall and bring one heel toward your glutes, holding your foot with the hand on the same side. Keep your knees together.', 'quadriceps and hip flexors', '15 to 30 seconds, 1 to 2 sets', 'after a leg workout, running or court sports', 'stand upright and do not force your heel.'),
+    stretch('Standing Hamstring Stretch', 'Rest one heel slightly in front of you with your toes up and a small bend in that knee. Keep your back straight and hinge forward at your hips.', 'hamstrings and calves', '20 to 30 seconds per leg, 1 to 2 sets', 'after hamstring workouts, running or cycling', 'do not round your back to reach further or lock your knee.'),
+    stretch('Chest Doorway Stretch', 'Place your forearms on a doorframe with your elbows at 90 degrees. Step one foot through and lean forward gently.', 'chest, front delts and biceps', '20 to 30 seconds, 1 to 2 sets', 'after upper body sessions or swimming', 'do not shrug, roll your shoulders forward or arch your back.'),
+    stretch('Overhead Triceps Stretch', 'Raise one arm overhead and bend the elbow so your hand reaches down your upper back. Use your other hand to gently draw the elbow back and in.', 'triceps, lats and teres major', '15 to 30 seconds per arm, 1 to 2 sets', 'after upper body sessions or throwing sports', 'do not flare your ribs or arch your lower back.'),
+    stretch('Standing Calf Stretch', 'Face a wall with your hands on it. Step one foot back, bend your front knee and lean in with your back heel down. Then bend your back knee a little to reach the deeper calf muscle.', 'gastrocnemius and soleus', '20 to 30 seconds per leg in each position, 1 to 2 sets', 'after lower body sessions, running, walking, jumping or cycling', 'point your feet forward and keep your heels down.')
+  ]],
+  ['Stretching basics', 'How and why to stretch.', [
+    ['What is dynamic stretching?', 'Active, controlled movement done before your muscles work hard. It gets blood flowing so you are ready.'],
+    ['What is static stretching?', 'Holding a position to stretch a muscle. It is usually done after exercise and can improve your flexibility.'],
+    ['Why does warming up matter?', 'It increases blood flow, raises muscle temperature and prepares your joints for harder work.'],
+    ['What is flexibility?', 'How far a muscle can lengthen. Static stretching is a common way to improve it.'],
+    ['What is mobility?', 'How well you can actively control a joint through its range of motion. Dynamic stretching helps with it.'],
+    ['How does stretching fit into a workout?', 'Before training, do 2 to 3 dynamic stretches for the muscles you will use. After training, do 2 to 3 static stretches.'],
+    ['How should I stretch on rest days?', 'Keep it light and gentle, with easy holds or mobility work. Do not force a deep stretch.']
+  ]],
+  ['Recovery & Rest Days', 'Welcome to the recovery section! Here you will find all your recovery and rest day needs.', [
+    ['What is a rest day?', 'A scheduled day off from the gym. Take at least 1 rest day a week. Many beginners do well with 2 or more, but everyone recovers differently.'],
+    ['Why are rest days important?', 'They give your muscles, tendons and joints time to recover. Lifting sends the signal to build muscle, and the building happens as you rest, so your next session can be stronger.'],
+    ['What happens if I do not recover enough?', 'Progress can stall. Tiredness stops you pushing as hard, your form can slip, and your risk of strains and joint or tendon pain goes up.'],
+    ['What is active recovery?', 'Keeping a rest day lightly active. It should be far easier than a training day, and it can help reduce stiffness.'],
+    ['What is complete rest?', 'A full break from exercise. It is useful after very heavy sessions, during stressful periods, or when a joint or tendon feels irritated.'],
+    ['Examples of rest day activities', 'Walking (for example, about 7,000 steps), easy cycling or running, dynamic stretching, foam rolling or a light game of a sport.'],
+    ['Why does sleep matter?', 'Much of your repair happens during sleep, including the release of growth hormone. Aim for 7 to 9 hours a night.'],
+    ['Why does hydration matter?', 'Muscles are mostly water, and being noticeably dehydrated can reduce your performance. Many adults need about 2.7 to 3.7 litres of total water a day, including water from food and other drinks. Heat and exercise raise your needs.'],
+    ['Signs you may not be recovering enough', 'Falling strength, soreness that will not go away, joint or tendon pain, a higher resting heart rate, or getting sick more often. If these continue, talk to a doctor.'],
+    ['Why does recovery differ between people?', 'Training experience, the weights you lift, sleep, food, stress and age all play a part.'],
+    ['How long between hard sessions?', 'Give a muscle group roughly 48 to 72 hours before training it hard again. The exact time depends on you and the workout.']
+  ]]
+];
+
+const PLANNER_HELP = [
+  ['How to add an exercise', 'Go to the Workout Builder, click a highlighted muscle and press + on an exercise. Choose the day, sets and repetitions.'],
+  ['How to edit or remove', 'Press ✎ Edit to change the sets and repetitions. Press ✕ to remove an exercise. You will be asked to confirm.'],
+  ['How to move an exercise', 'Drag it onto another day. On a phone, use the “Move to…” menu.'],
+  ['How to save and load', 'Save plan stores your week under a name. Load plan shows your saved plans. Loading one replaces the plan on screen, and you will be asked first.'],
+  ['How to export', 'Export shows your plan as text you can copy. It also offers a printable page or PDF where your browser allows it.'],
+  ['What is weekly training volume?', 'The amount of hard work a muscle does over seven days, usually counted in working sets.'],
+  ['How does the tracker count?', 'It adds your planned sets for each exercise’s primary muscles. Secondary muscles are not counted. Tap a muscle to see which exercises make up its total.'],
+  ['Why is more not always better?', 'Your body can only recover from so much. Past that point, extra sets add fatigue without adding much growth.'],
+  ['Where do rest days go?', 'Leave at least 1 day empty (many beginners do well with 2 or more). Rest fully, or do light activity such as walking, easy cycling or dynamic stretching.']
+];
+</script>
+  <script>
+/* Original exercise drawings, made from lines and shapes (no photos, no licence issues).
+   A pose is a list of points on a 100 x 100 square:
+   head shoulder elbow hand hip knee foot, then (optional) other elbow, hand, knee, foot.
+   To change a drawing, change its numbers. */
+const Art = (() => {
+  const G = '#5cc98a', E = '#6d7178';
+  const line = (x1, y1, x2, y2, c = E, w = 4) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  const dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+
+  // Equipment. p is the list of pose points: p[1] shoulder, p[3] hand, p[4] hip, p[6] foot, p[8] other hand
+  const floor = () => line(6, 93, 94, 93, '#4a4d52', 2);
+  const bench = (x1, y1, x2, y2) => () => line(x1, y1, x2, y2, E, 6) + line((x1 + x2) / 2, (y1 + y2) / 2 + 3, (x1 + x2) / 2, 92);
+  const rail = (x1, y1, x2, y2, w) => () => line(x1, y1, x2, y2, E, w || 4);
+  const seat = [bench(36, 70, 58, 70), rail(36, 36, 40, 68)];
+  const incline = [bench(54, 72, 66, 72), rail(26, 48, 54, 72, 6)];
+  const curlBench = [bench(46, 72, 60, 72), rail(24, 44, 46, 72, 6)];
+  const plate = (i) => (p) => dot(p[i][0], p[i][1], 8, G) + dot(p[i][0], p[i][1], 2.5, '#111');
+  const disc = (p) => dot(p[3][0], p[3][1], 6.5, G);
+  const bellAt = ([x, y]) => line(x - 5, y, x + 5, y, G, 3) + line(x - 5, y - 4, x - 5, y + 4, G, 4) + line(x + 5, y - 4, x + 5, y + 4, G, 4);
+  const bell = (p) => bellAt(p[3]) + (p[8] ? bellAt(p[8]) : '');
+  const bar = (p) => line(p[8][0] - 9, p[8][1], p[3][0] + 9, p[3][1], '#8b9097', 2.5) + dot(p[8][0] - 9, p[8][1], 4.5, G) + dot(p[3][0] + 9, p[3][1], 4.5, G);
+  const cableTo = (x, y, i) => (p) => line(x, y, p[i][0], p[i][1], '#8b9097', 1.2) + dot(x, y, 3, '#8b9097') + dot(p[i][0], p[i][1], 3.5, G);
+  const cable = (x, y) => cableTo(x, y, 3);
+  const cables = (x, y) => (p) => cableTo(x, y, 3)(p) + cableTo(100 - x, y, 8)(p);
+  const pads = (i, j) => (p) => dot(p[i][0], p[i][1], 4.5, G) + (j ? dot(p[j][0], p[j][1], 4.5, G) : '');
+  const rails = [rail(20, 6, 20, 92, 2), rail(80, 6, 80, 92, 2)]; // Smith machine
+  const dipBars = [rail(30, 52, 70, 52, 3), rail(34, 52, 34, 92), rail(66, 52, 66, 92), floor];
+
+  function figure(text) {
+    const p = text.trim().split(' ').map((s) => s.split(',').map(Number));
+    const [head, sh, el, hand, hip, knee, foot, el2, hand2, knee2, foot2] = p;
+    const path = (list, c, w) => `<polyline points="${list.join(' ')}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
+    const back = (el2 ? path([sh, el2, hand2], '#9a9ea5', 4.5) : '') + (knee2 ? path([hip, knee2, foot2], '#9a9ea5', 5.5) : '');
+    return { p, svg: back + path([sh, hip], '#eceef0', 9) + path([hip, knee, foot], '#eceef0', 6) + path([sh, el, hand], '#eceef0', 5) + dot(head[0], head[1], 6.5, '#eceef0') };
+  }
+
+  // Poses that several exercises share: [start, finish]
+  const FLAT = ['22,61 32,62 40,75 34,56 58,64 74,60 76,92', '22,61 32,62 33,46 34,30 58,64 74,60 76,92'];
+  const INCLINE = ['27,36 34,46 45,56 40,38 56,68 74,64 76,92', '27,36 34,46 37,30 40,15 56,68 74,64 76,92'];
+  const DECLINE = ['22,70 32,66 40,78 36,60 58,56 74,48 80,66', '22,70 32,66 33,50 34,34 58,56 74,48 80,66'];
+  const SEATPRESS = ['48,24 46,36 58,48 56,30 46,66 66,66 66,92', '48,24 46,36 52,20 56,6 46,66 66,66 66,92'];
+  const STAND = '50,18 50,30 ';
+  const CURL = ['48,16 48,28 49,44 52,59 48,58 50,75 50,91', '48,16 48,28 49,44 63,34 48,58 50,75 50,91'];
+  const INCURL = ['30,30 35,42 38,60 41,77 48,69 68,66 70,92', '30,30 35,42 38,60 50,46 48,69 68,66 70,92'];
+  const FRONTRAISE = ['48,16 48,28 50,43 52,57 48,57 50,74 50,91', '48,16 48,28 63,30 78,30 48,57 50,74 50,91'];
+  const SIDERAISE = [STAND + '60,43 62,57 50,58 56,75 58,91 40,43 38,57 44,75 42,91', STAND + '66,31 82,30 50,58 56,75 58,91 34,31 18,30 44,75 42,91'];
+  const SQUAT = ['52,14 49,25 56,36 51,26 49,55 52,73 50,91', '64,40 56,48 58,60 57,49 36,71 60,70 50,91'];
+  const HINGE = ['50,14 48,26 50,42 52,56 46,55 50,73 48,91', '70,40 60,44 60,58 58,72 34,56 46,72 48,91'];
+  const DEADLIFT = ['66,38 56,45 58,60 58,76 36,63 58,70 48,91', '50,14 48,26 50,42 52,56 46,55 50,73 48,91'];
+  const WRIST = ['30,32 32,44 42,62 70,62 30,68 54,70 54,92', '30,32 32,44 42,62 68,50 30,68 54,70 54,92'];
+  const SEATLEG = ['34,26 34,38 38,52 44,62 36,62 60,62 56,86', '34,26 34,38 38,52 44,62 36,62 60,62 86,58'];
+  const PRESS = ['24,42 28,54 34,68 44,74 40,76 56,54 68,66', '24,42 28,54 34,68 44,74 40,76 62,59 82,46'];
+  const FLY = ['50,20 50,32 68,38 82,34 50,60 56,76 58,91 32,38 18,34 44,76 42,91', '50,20 50,32 66,46 52,48 50,60 56,76 58,91 34,46 48,48 44,76 42,91'];
+  const DIP = ['50,14 50,26 58,40 60,52 48,56 58,72 44,80 42,40 40,52', '50,30 50,42 64,42 60,52 48,70 58,84 44,90 36,42 40,52'];
+  const PUSHUP = ['20,52 30,58 30,75 30,91 56,70 72,80 88,90', '20,76 30,80 44,70 30,91 56,84 72,87 88,90'];
+  const PULLDOWN = ['45,30 44,42 52,26 56,10 44,69 64,68 64,92', '45,30 44,42 38,58 55,42 44,69 64,68 64,92'];
+  const PECFLY = ['50,24 50,36 68,42 76,28 50,68 62,70 62,92 32,42 24,28 38,70 38,92', '50,24 50,36 62,50 53,34 50,68 62,70 62,92 38,50 47,34 38,70 38,92'];
+  const HIPS_IN = '50,20 50,32 60,48 62,64 50,62 57,75 58,91 40,48 38,64 43,75 42,91';
+  const HIPS_OUT = '50,20 50,32 60,48 62,64 50,62 80,70 82,91 40,48 38,64 20,70 18,91';
+  const ONELEG = '50,18 50,30 60,42 70,46 50,56 ';
+
+  // exercise id: [equipment list, [start, finish]]
+  const POSES = {
+    'incline-dumbbell-press': [[...incline, bell], INCLINE],
+    'flat-dumbbell-press': [[bench(16, 68, 66, 68), bell], FLAT],
+    'decline-dumbbell-press': [[rail(18, 76, 66, 58, 6), rail(42, 70, 42, 92), bell], DECLINE],
+    'bench-press': [[bench(16, 68, 66, 68), plate(3)], FLAT],
+    'pec-deck': [[bench(40, 70, 60, 70), pads(3, 8)], PECFLY],
+    'cable-flys': [[floor, cables(3, 26)], FLY],
+    'low-to-high-cable-flys': [[floor, cables(3, 88)], [STAND + '66,46 78,58 50,58 56,75 58,91 34,46 22,58 44,75 42,91', STAND + '64,32 52,20 50,58 56,75 58,91 36,32 48,20 44,75 42,91']],
+    'high-to-low-cable-flys': [[floor, cables(3, 4)], [STAND + '68,30 80,18 50,58 56,75 58,91 32,30 20,18 44,75 42,91', STAND + '64,46 52,56 50,58 56,75 58,91 36,46 48,56 44,75 42,91']],
+    'chest-dips': [dipBars, ['54,18 50,28 56,40 58,52 44,54 56,70 40,76', '62,36 56,46 42,44 58,52 44,70 56,84 40,88']],
+    'seated-chest-press': [[...seat, pads(3)], ['48,24 46,36 36,50 54,46 46,66 66,66 66,92', '48,24 46,36 62,44 78,40 46,66 66,66 66,92']],
+    'push-ups': [[floor], PUSHUP],
+    'incline-smith-machine-press': [[...incline, rail(40, 4, 40, 92, 2), plate(3)], INCLINE],
+
+    'lat-pulldown': [[bench(36, 72, 56, 72), rail(30, 63, 70, 63, 3), cable(56, 2)], PULLDOWN],
+    'cable-row': [[bench(22, 74, 44, 74), rail(78, 58, 82, 92), cable(90, 62)], ['45,32 41,44 54,54 68,58 34,70 54,60 76,74', '32,29 33,41 20,58 39,56 34,70 54,60 76,74']],
+    'dumbbell-shrugs': [[floor, bell], ['52,18 50,30 51,45 52,60 48,58 50,75 50,91', '52,19 50,23 51,39 52,54 48,58 50,75 50,91']],
+    'rear-delt-flies': [[bench(40, 70, 60, 70), pads(3, 8)], [PECFLY[1], '50,24 50,36 66,38 82,36 50,68 62,70 62,92 34,38 18,36 38,70 38,92']],
+    'wide-grip-row': [[bench(22, 74, 44, 74), rail(78, 58, 82, 92), cable(90, 60), rail(66, 56, 70, 64, 3)], ['45,32 41,44 54,52 68,56 34,70 54,60 76,74', '32,29 33,41 24,52 40,60 34,70 54,60 76,74']],
+    'lat-pullover': [[floor, cable(90, 6)], ['40,24 40,35 55,26 70,20 40,61 46,76 46,91', '40,24 40,35 46,50 50,62 40,61 46,76 46,91']],
+    'pull-ups': [[rail(24, 10, 76, 10, 3), rail(24, 10, 24, 92), rail(76, 10, 76, 92), floor], ['50,34 50,44 60,28 62,10 50,70 54,80 46,88 40,28 38,10', '50,7 50,22 68,28 62,10 50,48 58,62 48,70 32,28 38,10']],
+    'barbell-rows': [[floor, plate(3)], ['72,36 62,41 62,55 62,70 37,55 47,72 46,91', '72,36 62,41 45,42 55,55 37,55 47,72 46,91']],
+    'chest-supported-t-bar-row': [[rail(36, 44, 62, 66, 7), rail(54, 66, 50, 92), floor, plate(3)], ['66,36 58,44 60,58 62,72 36,62 34,77 28,91', '66,36 58,44 44,44 56,54 36,62 34,77 28,91']],
+    'kelso-shrugs': [[rail(36, 48, 62, 70, 7), rail(54, 70, 54, 92), floor, bell], ['68,38 58,48 58,62 58,76 34,66 26,80 16,91', '66,34 55,43 55,57 55,71 34,66 26,80 16,91']],
+    'face-pulls': [[floor, cable(92, 16)], ['40,19 39,31 54,28 70,24 42,59 48,75 48,91', '38,21 39,33 24,26 42,20 42,59 48,75 48,91']],
+    'single-arm-lat-pulldown': [[bench(36, 72, 56, 72), rail(30, 63, 70, 63, 3), cable(58, 2)], PULLDOWN],
+
+    'shoulder-press': [[...seat, bell], SEATPRESS],
+    'lateral-raises': [[floor, bell], SIDERAISE],
+    'front-raises': [[floor, bell], FRONTRAISE],
+    'barbell-overhead-press': [[floor, plate(3)], ['50,18 48,30 55,42 55,28 48,58 50,75 48,91', '47,18 48,30 52,17 54,4 48,58 50,75 48,91']],
+    'seated-arnold-press': [[...seat, bell], ['48,24 46,36 56,50 58,36 46,66 66,66 66,92', SEATPRESS[1]]],
+    'incline-dumbbell-front-raises': [[...curlBench, bell], [INCURL[0], '30,30 35,42 52,42 68,42 48,69 68,66 70,92']],
+    'seated-dumbbell-lateral-raises': [[bench(38, 66, 62, 66), bell], ['50,24 50,36 60,50 62,64 50,64 60,76 60,91 40,50 38,64 40,76 40,91', '50,24 50,36 66,37 82,36 50,64 60,76 60,91 34,37 18,36 40,76 40,91']],
+    'upright-rows': [[floor, bar], [STAND + '58,44 56,58 50,58 56,75 56,91 42,44 44,58 44,75 44,91', STAND + '68,30 56,38 50,58 56,75 56,91 32,30 44,38 44,75 44,91']],
+    'smith-machine-overhead-press': [[...seat, rail(58, 4, 58, 92, 2), plate(3)], SEATPRESS],
+    'plate-front-raises': [[floor, plate(3)], FRONTRAISE],
+
+    'incline-curl': [[...curlBench, bell], INCURL],
+    'hammer-curl': [[floor, bell], CURL],
+    'ez-bar-curl': [[floor, disc], CURL],
+    'cable-curl': [[floor, cable(84, 88)], CURL],
+    'bayesian-bicep-curl': [[floor, cable(6, 82)], ['54,17 52,29 44,44 38,58 50,58 62,74 66,91 0,0 0,0 42,76 32,91', '54,17 52,29 44,44 58,36 50,58 62,74 66,91 0,0 0,0 42,76 32,91']],
+    'cable-hammer-curl': [[floor, cable(84, 88)], CURL],
+    'preacher-curl': [[bench(30, 70, 50, 70), rail(48, 46, 66, 64, 7), rail(58, 60, 58, 92), bell], ['36,28 40,40 56,52 70,64 36,68 56,70 56,92', '36,28 40,40 56,52 60,34 36,68 56,70 56,92']],
+    'reverse-curls': [[floor, disc], CURL],
+
+    'tricep-pushdowns': [[floor, cable(76, 4)], ['48,17 46,29 48,46 62,40 44,58 48,75 46,91', '48,17 46,29 48,46 56,62 44,58 48,75 46,91']],
+    'overhead-extension': [[floor, cable(8, 84)], ['52,24 48,35 54,19 38,27 44,62 54,76 46,91', '52,24 48,35 54,19 66,6 44,62 54,76 46,91']],
+    'tricep-push-ups': [[floor], ['20,52 30,58 30,75 32,91 56,70 72,80 88,90', '20,76 30,80 48,76 34,91 56,84 72,87 88,90']],
+    'jm-press': [[bench(16, 68, 66, 68), rail(36, 4, 36, 92, 2), plate(3)], ['22,61 32,62 46,50 34,48 58,64 74,60 76,92', FLAT[1]]],
+    'tricep-dips': [dipBars, DIP],
+    'skull-crushers': [[bench(16, 68, 66, 68), disc], ['22,61 32,62 33,46 18,50 58,64 74,60 76,92', FLAT[1]]],
+    'close-grip-bench-press': [[bench(16, 68, 66, 68), plate(3)], FLAT],
+
+    'barbell-wrist-curls': [[bench(48, 66, 76, 66), floor, plate(3)], WRIST],
+    'reverse-barbell-wrist-curls': [[bench(48, 66, 76, 66), floor, disc], WRIST],
+    'farmers-carry': [[floor, bell], ['50,16 50,28 51,43 52,58 50,56 60,72 66,91 49,43 48,58 40,73 32,89', '50,16 50,28 51,43 52,58 50,56 46,73 34,89 49,43 48,58 58,71 66,91']],
+    'static-hold': [[floor, bell], [STAND + '60,45 62,60 50,58 56,75 58,91 40,45 38,60 44,75 42,91', STAND + '60,45 62,60 50,58 56,75 58,91 40,45 38,60 44,75 42,91']],
+    'reverse-cable-wrist-curls': [[bench(20, 72, 40, 72), floor, cable(94, 88)], WRIST],
+
+    'cable-crunches': [[floor, cable(82, 4)], ['50,28 48,40 60,42 56,28 42,66 56,89 30,89', '62,56 54,54 66,66 68,52 42,66 56,89 30,89']],
+    'plank': [[floor], ['20,66 30,70 30,88 44,88 56,77 72,83 86,89', '20,66 30,70 30,88 44,88 56,77 72,83 86,89']],
+    'russian-twists': [[floor, plate(3)], ['30,42 34,54 38,70 26,70 46,82 62,62 78,74', '30,42 34,54 50,66 62,62 46,82 62,62 78,74']],
+    'leg-raises': [[floor], ['14,82 26,86 40,88 52,88 52,86 70,87 90,87', '14,82 26,86 40,88 52,88 52,86 58,66 62,46']],
+    'side-plank': [[floor], ['18,72 30,72 30,90 46,90 56,88 72,89 88,90', '18,54 28,60 30,90 46,90 54,70 72,80 90,90']],
+    'bicycle-crunches': [[floor], ['18,70 30,76 24,62 20,70 52,86 60,62 76,66 0,0 0,0 70,76 90,74', '18,70 30,76 38,62 22,70 52,86 70,76 90,74 0,0 0,0 60,62 76,66']],
+    'ab-rollouts': [[floor, plate(3)], ['54,44 50,54 52,68 54,84 32,66 36,89 18,89', '70,70 60,72 74,78 86,84 40,70 34,89 16,89']],
+    'crunches': [[floor], ['14,83 26,86 20,76 16,83 54,87 68,66 80,90', '24,66 32,74 26,62 24,68 54,87 68,66 80,90']],
+
+    'leg-extension': [[bench(24, 66, 52, 66), rail(24, 34, 28, 64), pads(6)], SEATLEG],
+    'barbell-squats': [[floor, plate(1)], SQUAT],
+    'leg-press-quad-focus': [[rail(20, 40, 44, 82, 7), rail(62, 36, 92, 76, 3), floor, pads(6)], PRESS],
+    'bulgarian-split-squats': [[floor, bench(8, 70, 26, 70), bell], ['54,14 52,26 53,41 54,56 50,55 62,72 62,91 0,0 0,0 36,74 20,66', '58,30 54,42 55,57 56,72 46,70 66,70 62,91 0,0 0,0 40,87 20,66']],
+    'hack-squat': [[rail(22, 12, 62, 88, 6), rail(46, 93, 76, 82, 5), plate(1)], ['40,18 40,30 50,40 44,30 52,56 64,70 68,86', '44,40 46,52 56,62 50,52 46,74 70,68 68,86']],
+    'sissy-squats': [[floor, rail(80, 30, 80, 92)], ['54,16 52,28 66,38 80,44 52,58 54,75 54,88', '32,36 38,46 60,46 80,44 52,68 70,80 54,88']],
+    'zercher-squats': [[floor, plate(2)], ['52,14 49,26 54,44 62,34 49,55 52,73 50,91', '58,36 52,46 58,62 66,54 36,71 60,70 50,91']],
+    'walking-lunges': [[floor, bell], ['50,16 50,28 51,43 52,58 50,56 52,74 52,91 49,43 48,58 48,74 46,91', '50,32 50,44 51,59 52,74 50,72 70,70 70,91 49,59 48,74 38,88 20,88']],
+    'pendulum-squats': [[rail(56, 4, 30, 36, 3), rail(44, 93, 74, 86, 5), plate(1)], ['46,16 44,28 52,40 46,28 50,56 58,72 62,88', '40,44 40,56 50,66 44,56 46,76 70,70 62,88']],
+    'wall-sit': [[floor, rail(28, 8, 28, 92, 5)], ['36,24 36,36 40,50 42,62 36,62 42,77 44,91', '36,40 36,52 46,64 58,68 36,74 62,74 62,91']],
+
+    'seated-leg-curl': [[bench(24, 62, 52, 62), rail(24, 30, 28, 60), pads(6)], ['34,22 34,34 40,48 50,54 36,58 60,58 86,56', '34,22 34,34 40,48 50,54 36,58 60,58 54,84']],
+    'lying-leg-curl': [[bench(14, 68, 62, 68), pads(6)], ['16,56 26,61 30,74 20,74 52,61 68,62 90,62', '16,56 26,61 30,74 20,74 52,61 68,62 60,40']],
+    'standing-single-leg-cable-curl': [[floor, rail(72, 30, 72, 92), cableTo(90, 88, 6)], [ONELEG + '52,74 52,91 0,0 0,0 48,74 46,91', ONELEG + '52,74 32,62 0,0 0,0 48,74 46,91']],
+    'stiff-leg-deadlift-sldl': [[floor, plate(3)], ['72,48 62,49 62,64 62,80 36,53 45,72 48,91', HINGE[0]]],
+    'romanian-deadlift-rdl': [[floor, plate(3)], HINGE],
+    'good-mornings': [[floor, plate(1)], [SQUAT[0], '74,46 63,46 70,56 64,47 36,55 48,72 46,91']],
+    'trap-bar-deadlift': [[floor, plate(3)], ['62,36 54,45 54,60 52,76 36,66 60,70 50,91', DEADLIFT[1]]],
+
+    'conventional-deadlift': [[floor, plate(3)], DEADLIFT],
+    'back-extensions': [[floor, rail(46, 62, 58, 66, 7), rail(54, 68, 62, 92), rail(20, 82, 30, 92)], ['74,82 68,73 60,82 68,84 50,57 36,70 24,82', '80,24 70,33 62,44 72,42 50,57 36,70 24,82']],
+    'hip-thrusts': [[floor, bench(8, 62, 28, 62), plate(4)], ['18,44 26,55 38,68 48,76 44,80 62,66 68,91', '14,54 26,56 38,62 49,56 48,60 68,62 68,91']],
+    'cable-glute-kickbacks': [[floor, rail(72, 30, 72, 92), cableTo(90, 88, 6)], ['56,22 54,34 64,44 72,46 46,57 52,74 52,91 0,0 0,0 48,74 46,91', '62,28 58,39 66,46 72,48 46,58 28,66 12,72 0,0 0,0 50,75 48,91']],
+    'leg-press-glute-focus': [[rail(20, 40, 44, 82, 7), rail(62, 24, 92, 66, 3), floor, pads(6)], ['24,42 28,54 34,68 44,74 40,76 54,48 70,52', '24,42 28,54 34,68 44,74 40,76 64,56 80,36']],
+    'sumo-deadlift': [[floor, bar], ['50,30 50,42 56,58 56,78 50,64 76,70 82,91 44,58 44,78 24,70 18,91', '50,16 50,28 56,44 56,60 50,56 62,74 74,91 44,44 44,60 38,74 26,91']],
+
+    'standing-calf-raise': [[floor, rail(46, 89, 70, 89, 7), plate(1)], ['50,18 48,30 56,40 50,31 48,58 48,75 45,91', '50,9 48,21 56,31 50,22 48,49 48,66 46,80']],
+    'sitting-calf-raise': [[bench(24, 64, 46, 64), rail(52, 90, 74, 90, 7), pads(5)], ['34,26 34,38 42,50 56,56 36,60 62,60 60,90', '34,26 34,38 42,48 56,50 36,60 62,52 60,82']],
+    'leg-press-calf-raises': [[rail(20, 40, 44, 82, 7), floor, pads(6)], ['24,42 28,54 34,68 44,74 40,76 60,62 80,50', '24,42 28,54 34,68 44,74 40,76 63,58 86,44']],
+
+    'adductor-machine': [[bench(40, 66, 60, 66), pads(5, 9)], [HIPS_OUT, HIPS_IN]],
+    'abductor-machine': [[bench(40, 66, 60, 66), pads(5, 9)], [HIPS_IN, HIPS_OUT]],
+    'cable-hip-adductions': [[floor, cableTo(94, 88, 6)], [STAND + '60,42 70,48 50,58 66,73 80,86 40,44 38,58 46,75 44,91', STAND + '60,42 70,48 50,58 42,75 32,90 40,44 38,58 52,75 54,91']],
+    'cable-hip-abductions': [[floor, cableTo(6, 88, 6)], [STAND + '60,42 68,48 50,58 46,75 40,90 40,44 38,58 52,75 54,91', STAND + '60,42 68,48 50,58 68,72 84,82 40,44 38,58 48,75 46,91']]
+  };
+
+  // which: 0 = start, 1 = finish
+  function draw(id, which, label) {
+    const pose = POSES[id];
+    if (!pose) return '';
+    const body = figure(pose[1][which]);
+    // "0,0" means "no second arm": hide it
+    const p = body.p.map((point) => (point[0] || point[1] ? point : null));
+    const svg = body.svg.replace(/<polyline points="[^"]*\b0,0 0,0\b[^"]*"[^>]*\/>/g, '');
+    return `<svg viewBox="0 0 100 100" role="img" aria-label="${label}">${pose[0].map((gear) => gear(p)).join('')}${svg}</svg>`;
+  }
+  return { draw };
+})();
+</script>
+  <script>
+/* A simple 3D body drawn on a canvas, with no outside libraries.
+   The body is made of stretched balls. Each ball is cut into small flat faces,
+   the faces are rotated, and the ones at the back are drawn first. */
+const Body3D = (() => {
+  const balls = []; // [centre, radii, tilt, muscle]
+  const ball = (x, y, z, rx, ry, rz, muscle, tilt = 0) => balls.push([[x, y, z], [rx, ry, rz], tilt, muscle]);
+
+  // A ball stretched along a limb, from point a to point b (t0 to t1 is the part used)
+  function limb(a, b, t0, t1, rx, rz, muscle, dx = 0, dz = 0) {
+    const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const p = at(t0), q = at(t1);
+    ball((p[0] + q[0]) / 2 + dx, (p[1] + q[1]) / 2, dz, rx, Math.hypot(q[0] - p[0], q[1] - p[1]) / 2 * 1.08, rz, muscle,
+      Math.atan2(q[0] - p[0], p[1] - q[1]));
+  }
+
+  // Grey parts (not clickable)
+  ball(0, 173, 0, 9.5, 12, 10);
+  limb([0, 166], [0, 152], 0, 1, 5.5, 5.5);
+  ball(0, 137, 0, 22, 20, 11.5);
+  ball(0, 114, 0, 15, 20, 9);
+  ball(0, 94, 0, 18, 12, 10);
+
+  for (const s of [-1, 1]) { // left side, then right side
+    const shoulder = [s * 25, 146], elbow = [s * 33, 116], wrist = [s * 39, 86];
+    const hip = [s * 10, 93], knee = [s * 13, 49], ankle = [s * 14, 9];
+    limb(shoulder, elbow, 0, 1, 6, 6);
+    limb(elbow, wrist, 0, 1, 4, 4);
+    ball(s * 40, 79, 0, 3.5, 7, 3);
+    limb(hip, knee, 0, 1, 8.5, 8.5);
+    limb(knee, ankle, 0, 1, 4.8, 4.8);
+    ball(s * 14, 5, 4, 5, 4, 10);
+
+    // Muscles (clickable)
+    ball(s * 11, 139, 8.6, 12.5, 10, 6, 'chest'); balls[balls.length - 1].push(0.55); // squared-off, like a pec
+    ball(s * 24, 145, 1, 8.5, 9.5, 9, 'shoulders');
+    ball(s * 23, 145, -6, 6.5, 6.5, 6, 'upperback');
+    ball(s * 8, 140, -8, 10, 14, 5.5, 'upperback');
+    ball(s * 12, 122, -6.5, 8.5, 17, 5.5, 'lats');
+    ball(s * 4.5, 105, -7, 4.5, 13, 4.5, 'lowerback');
+    [124, 115.5, 107].forEach((y, i) => ball(s * 4.4, y, 9.4 - i * 0.5, 4.1, 4.4, 3, 'abs'));
+    ball(s * 13, 112, 3, 5, 14, 7.5, 'obliques');
+    limb(shoulder, elbow, 0.3, 0.95, 5.2, 4.6, 'biceps', 0, 3.6);
+    limb(shoulder, elbow, 0.2, 0.95, 5.6, 4.6, 'triceps', 0, -3.6);
+    limb(elbow, wrist, 0, 0.75, 5.6, 5.6, 'forearms');
+    ball(s * 8.5, 90, -6.5, 9.5, 10.5, 7, 'glutes');
+    ball(s * 16.5, 92, -1, 5, 10, 8, 'abductors');
+    limb(hip, knee, 0.15, 0.97, 7.5, 6, 'quads', s * 1.5, 5);
+    limb(hip, knee, 0.2, 0.97, 7, 5.5, 'hamstrings', 0, -5);
+    limb(hip, knee, 0.1, 0.7, 4.5, 6.5, 'adductors', -s * 5.5, 0);
+    limb(knee, ankle, 0.04, 0.62, 5.6, 5, 'calves', 0, -3);
+  }
+
+  // Cut every ball into flat faces (done once)
+  const faces = [];
+  for (const [c, r, tilt, muscle, power = 1] of balls) {
+    const square = (v) => Math.sign(v) * Math.abs(v) ** power; // below 1 makes a boxier shape
+    const ACROSS = 12, DOWN = 8;
+    const point = (i, j) => {
+      const lat = (j / DOWN) * Math.PI, lon = (i / ACROSS) * Math.PI * 2;
+      const n = [Math.sin(lat) * Math.cos(lon), Math.cos(lat), Math.sin(lat) * Math.sin(lon)];
+      const x = square(n[0]) * r[0], y = square(n[1]) * r[1];
+      return [c[0] + x * Math.cos(tilt) - y * Math.sin(tilt), c[1] + x * Math.sin(tilt) + y * Math.cos(tilt), c[2] + n[2] * r[2]];
+    };
+    for (let i = 0; i < ACROSS; i++) for (let j = 0; j < DOWN; j++) {
+      const points = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)];
+      const centre = [0, 1, 2].map((k) => points.reduce((sum, p) => sum + p[k], 0) / 4);
+      const normal = [0, 1, 2].map((k) => (centre[k] - c[k]) / (r[k] * r[k]));
+      const length = Math.hypot(...normal);
+      faces.push({ points, centre, normal: normal.map((v) => v / length), muscle });
+    }
+  }
+
+  let canvas, angle = 0.45, lit = [], drawn = [];
+
+  function draw() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const g = canvas.getContext('2d');
+    g.scale(dpr, dpr);
+    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const scale = Math.min(w / 105, h / 196);
+    const turn = (p) => [p[0] * cos + p[2] * sin, p[1], p[2] * cos - p[0] * sin];
+
+    drawn = faces.map((f) => {
+      const n = turn(f.normal);
+      if (n[2] < -0.1) return null; // faces pointing away are skipped
+      const shade = 0.45 + 0.55 * Math.max(0, n[2] * 0.85 + n[1] * 0.4 - n[0] * 0.25);
+      const points = f.points.map((p) => { const t = turn(p); return [w / 2 + t[0] * scale, h - 6 - t[1] * scale]; });
+      return { points, shade, muscle: f.muscle, depth: turn(f.centre)[2] + (f.muscle ? 1 : 0) };
+    }).filter(Boolean).sort((a, b) => a.depth - b.depth);
+
+    for (const f of drawn) {
+      const base = !f.muscle ? [132, 134, 138] : lit.includes(f.muscle) ? [110, 235, 160] : [70, 130, 97];
+      const colour = `rgb(${base.map((v) => Math.round(v * f.shade)).join(',')})`;
+      g.beginPath();
+      f.points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fillStyle = g.strokeStyle = colour;
+      g.lineWidth = 0.6;
+      g.fill();
+      g.stroke();
+    }
+  }
+
+  // Which muscle is at this spot on the screen? Check the front faces first.
+  function muscleAt(x, y) {
+    for (let i = drawn.length - 1; i >= 0; i--) {
+      const p = drawn[i].points;
+      let inside = false;
+      for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
+        if ((p[a][1] > y) !== (p[b][1] > y) && x < ((p[b][0] - p[a][0]) * (y - p[a][1])) / (p[b][1] - p[a][1]) + p[a][0]) inside = !inside;
+      }
+      if (inside) return drawn[i].muscle;
+    }
+  }
+
+  function start(element, onPick) {
+    canvas = element;
+    let down = null;
+    const spot = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
+    canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, angle, moved: false }; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!down) { canvas.style.cursor = muscleAt(...spot(e)) ? 'pointer' : 'grab'; return; }
+      if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
+      if (down.moved) { angle = down.angle + (e.clientX - down.x) * 0.012; draw(); }
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      const muscle = down && !down.moved && muscleAt(...spot(e));
+      down = null;
+      if (muscle) onPick(muscle);
+    });
+    canvas.addEventListener('pointercancel', () => (down = null));
+    new ResizeObserver(draw).observe(canvas);
+  }
+
+  return {
+    start,
+    highlight(muscles) { lit = muscles; draw(); },
+    face(a) { angle = a; draw(); }
+  };
+})();
+</script>
+  <script>
+/* How the website behaves: pages, muscle selection, the planner and saving. */
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const $ = (selector) => document.querySelector(selector);
+const esc = (text) => String(text).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const findExercise = (id) => EXERCISES.find((e) => e.id === id);
+const emptyWeek = () => DAYS.map(() => []);
+
+/* ---------- Storage (saved in the visitor's browser) ---------- */
+function read(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function write(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+let week = read('liftright-week', null);
+if (!Array.isArray(week) || week.length !== 7) week = emptyWeek();
+
+/* ---------- Pages ---------- */
+function showPage() {
+  const id = location.hash.slice(1);
+  const page = ['home', 'builder', 'recommendations', 'stretches', 'plan'].includes(id) ? id : 'home';
+  document.querySelectorAll('.page').forEach((s) => (s.hidden = s.id !== page));
+  document.querySelectorAll('[data-page]').forEach((a) => a.classList.toggle('active', a.dataset.page === page));
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', showPage);
+
+/* ---------- Workout builder ---------- */
+let selected = 'chest';
+
+function choose(muscle) {
+  selected = muscle;
+  drawButtons();
+  drawPanel();
+  if (innerWidth <= 760) $('#muscle-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function drawButtons() {
+  const coreLit = selected === 'core' ? ['abs', 'obliques', 'lowerback'] : [];
+  Body3D.highlight([selected, ...coreLit]);
+  $('#muscle-buttons').innerHTML = GROUPS.map((g) => `
+    <div class="group"><h3>${g.title}</h3><div class="chips">${g.ids.map((id) => `
+      <button class="chip ${id === selected ? 'selected' : ''} ${coreLit.includes(id) ? 'lit' : ''}" data-muscle="${id}" aria-pressed="${id === selected}">${MUSCLES[id][0]}</button>`).join('')}
+    </div></div>`).join('');
+}
+
+function card(e) {
+  const names = (ids) => ids.map((id) => MUSCLES[id][0]).join(', ') || (e.primary.some((m) => m === 'adductors' || m === 'abductors') ? 'Other small hip muscles' : 'None');
+  return `<article class="card">
+    <div class="card-top">
+      <div class="thumb">${Art.draw(e.id, 1, esc(e.name))}</div>
+      <button class="card-name" data-toggle aria-expanded="false">
+        <strong>${esc(e.name)}${e.note ? ' *' : ''}</strong>
+        <small>${esc(e.equipment)}</small><em>Details</em>
+      </button>
+      <button class="plus" title="Choose sets, repetitions and a day" data-add="${e.id}" aria-label="Add ${esc(e.name)} to your plan">+</button>
+    </div>
+    <div class="card-more" hidden>
+      <div class="steps"><figure>${Art.draw(e.id, 0, 'Start position')}<figcaption>Start</figcaption></figure><figure>${Art.draw(e.id, 1, 'Finish position')}<figcaption>Finish</figcaption></figure></div>
+      <p>${esc(e.how)}</p>
+      ${e.focus ? `<p><b>Focus:</b> ${e.focus}</p>` : ''}
+      <p><b>Primary:</b> ${names(e.primary)}</p>
+      <p><b>Secondary:</b> ${names(e.secondary)}</p>
+      ${e.note ? `<p class="warn">* ${esc(e.note)}</p>` : ''}
+    </div>
+  </article>`;
+}
+
+function drawPanel() {
+  const [name, description] = MUSCLES[selected];
+  const main = EXERCISES.filter((e) => e.primary.includes(selected));
+  const also = EXERCISES.filter((e) => e.secondary.includes(selected));
+  $('#muscle-panel').innerHTML = `
+    <details><summary>About: ${name}</summary><p>${description}</p></details>
+    <h2 style="margin-top:8px">${name} exercises</h2>
+    <p class="muted">These exercises train this muscle. Open Details to see how to do one, what it works and what you need. * marks a safety note.</p>
+    <div class="cards">${main.map(card).join('')}</div>
+    ${also.length ? `<details class="also"><summary>Also works this muscle (${also.length})</summary><div class="cards">${also.map(card).join('')}</div></details>` : ''}`;
+}
+
+/* ---------- Pop-up window and messages ---------- */
+function openModal(html) {
+  $('.dialog').innerHTML = html;
+  $('#modal').hidden = false;
+  $('.dialog').querySelector('input, select, button')?.focus();
+}
+const closeModal = () => ($('#modal').hidden = true);
+let toastTimer;
+function toast(message) {
+  $('#toast').textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($('#toast').textContent = ''), 2500);
+}
+function confirmBox(message, yesLabel, onYes) {
+  openModal(`<h2 style="margin-top:0">Are you sure?</h2><p>${esc(message)}</p>
+    <div class="actions"><button class="btn" data-close>No</button><button class="btn primary" id="yes">${yesLabel}</button></div>`);
+  $('#yes').onclick = () => { closeModal(); onYes(); };
+}
+
+/* One pop-up for adding and editing: day, sets and reps */
+function exerciseForm(exerciseId, day, index) {
+  const editing = index !== undefined;
+  const current = editing ? week[day][index] : { sets: 3, reps: 10 };
+  openModal(`<form id="exercise-form"><h2 style="margin-top:0">${esc(findExercise(exerciseId).name)}</h2>
+    ${editing ? '' : `<label class="field">Day<select id="f-day">${DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></label>`}
+    <label class="field">Sets<input id="f-sets" type="number" min="1" max="20" required value="${current.sets}"></label>
+    <label class="field">Repetitions (reps)<input id="f-reps" type="number" min="1" max="100" required value="${current.reps}"></label>
+    <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">${editing ? 'Save changes' : 'Add to plan'}</button></div></form>`);
+  $('#exercise-form').onsubmit = (event) => {
+    event.preventDefault();
+    const entry = { id: exerciseId, sets: Number($('#f-sets').value), reps: Number($('#f-reps').value) };
+    const target = editing ? day : Number($('#f-day').value);
+    if (editing) week[day][index] = entry; else week[target].push(entry);
+    closeModal();
+    update();
+    toast(editing ? 'Changes saved' : `Added to ${DAYS[target]}`);
+  };
+}
+
+/* ---------- Planner and volume tracker ---------- */
+function drawWeek() {
+  $('#week').innerHTML = DAYS.map((dayName, d) => `
+    <div class="day" data-day="${d}"><h3>${dayName}</h3>
+      ${week[d].length ? '' : '<p class="muted">Rest day</p>'}
+      ${week[d].map((item, i) => {
+        const e = findExercise(item.id);
+        if (!e) return '';
+        return `<div class="item" draggable="true" data-from="${d},${i}">
+          <b>${esc(e.name)}</b><div class="muted">${item.sets} sets × ${item.reps} repetitions</div>
+          <div class="item-row">
+            <button class="btn small" data-edit="${d},${i}">✎ Edit</button>
+            <button class="btn small" data-remove="${d},${i}" aria-label="Remove ${esc(e.name)}">✕</button>
+            <select data-move="${d},${i}" aria-label="Move to another day"><option value="">Move to…</option>
+              ${DAYS.map((n, x) => (x === d ? '' : `<option value="${x}">${n}</option>`)).join('')}</select>
+          </div></div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+function move(from, to) {
+  const [d, i] = from.split(',').map(Number);
+  if (d === to) return;
+  week[to].push(...week[d].splice(i, 1));
+  update();
+}
+
+function drawVolume() {
+  const totals = {};
+  week.forEach((items, d) => items.forEach((item) => {
+    const e = findExercise(item.id);
+    e?.primary.forEach((m) => {
+      totals[m] = totals[m] || { sets: 0, from: [] };
+      totals[m].sets += item.sets;
+      totals[m].from.push(`${DAYS[d]}: ${esc(e.name)}, ${item.sets} sets`);
+    });
+  }));
+  const rows = Object.entries(totals).sort((a, b) => b[1].sets - a[1].sets).map(([m, t]) => `
+    <details class="${t.sets > 20 ? 'high' : ''}"><summary class="vol"><span>${MUSCLES[m][0].replace(' (erectors)', '')}</span>
+      <span class="bar"><i style="width:${Math.min(t.sets / 20, 1) * 100}%"></i></span><span>${t.sets} sets</span></summary>
+      ${t.sets > 20 ? '<p>This may be more than you need.</p>' : ''}<p>${t.from.join('<br>')}</p></details>`);
+  const restDays = week.filter((d) => !d.length).length;
+  $('#volume').innerHTML = (rows.join('') || '<p class="muted">Add exercises to see your weekly sets.</p>') +
+    (restDays ? '' : '<p class="warn">Try to keep at least 1 rest day a week. Many beginners do well with 2 or more.</p>');
+}
+
+function update() {
+  write('liftright-week', week);
+  drawWeek();
+  drawVolume();
+}
+
+/* ---------- Save, load, export ---------- */
+$('#save-plan').onclick = () => {
+  openModal(`<form id="save-form"><h2 style="margin-top:0">Save plan</h2>
+    <p class="muted">Are you sure you want to save this plan? Double check for any missing workouts.</p>
+    <label class="field">Plan name<input id="f-name" required maxlength="40" placeholder="My first plan"></label>
+    <div class="actions"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+  $('#save-form').onsubmit = (event) => {
+    event.preventDefault();
+    const name = $('#f-name').value.trim();
+    if (!name) return;
+    const plans = read('liftright-plans', []);
+    const store = () => {
+      const ok = write('liftright-plans', [...plans.filter((p) => p.name !== name), { name, week }]);
+      closeModal();
+      toast(ok ? 'Plan saved' : 'This browser blocked saving');
+    };
+    if (plans.some((p) => p.name === name)) confirmBox(`Replace your saved plan "${name}"?`, 'Replace', store);
+    else store();
+  };
+};
+
+$('#load-plan').onclick = () => {
+  const plans = read('liftright-plans', []);
+  openModal(`<h2 style="margin-top:0">Load plan</h2>
+    ${plans.map((p, i) => `<div class="saved"><span>${esc(p.name)}</span>
+      <button class="btn small primary" data-load="${i}">Load</button><button class="btn small" data-delete="${i}">Delete</button></div>`).join('') || '<p class="muted">You have no saved plans yet.</p>'}
+    <div class="actions"><button class="btn" data-close>Close</button></div>`);
+};
+
+function planAsText() {
+  return 'My Lift Right plan\n\n' + DAYS.map((name, d) => `${name}\n` +
+    (week[d].map((i) => `  ${findExercise(i.id)?.name}: ${i.sets} sets x ${i.reps} repetitions`).join('\n') || '  Rest day')).join('\n\n');
+}
+
+$('#export-plan').onclick = () => {
+  const canPrint = window.self === window.top; // printing is blocked inside preview windows
+  openModal(`<h2 style="margin-top:0">Export plan</h2><textarea id="export-text" rows="14" readonly aria-label="Your plan">${esc(planAsText())}</textarea>
+    <div class="actions"><button class="btn" data-close>Close</button><button class="btn" id="copy">Copy text</button>
+    ${canPrint ? '<button class="btn primary" id="print">Print or save PDF</button>' : ''}</div>`);
+  $('#copy').onclick = () => navigator.clipboard.writeText(planAsText())
+    .then(() => toast('Copied'))
+    .catch(() => { $('#export-text').select(); toast('Press and hold the text to copy'); });
+  if (canPrint) $('#print').onclick = () => { closeModal(); window.print(); };
+};
+
+/* ---------- Clicks ---------- */
+document.addEventListener('click', (event) => {
+  const t = event.target.closest('button') || event.target;
+  const at = (value) => value.split(',').map(Number);
+  if (t.id === 'modal' || t.dataset.close !== undefined) closeModal();
+  else if (t.dataset.muscle) choose(t.dataset.muscle);
+  else if (t.dataset.view !== undefined) Body3D.face(Number(t.dataset.view));
+  else if (t.dataset.toggle !== undefined) {
+    const more = t.closest('.card').querySelector('.card-more');
+    more.hidden = !more.hidden;
+    t.setAttribute('aria-expanded', !more.hidden);
+  }
+  else if (t.dataset.add) exerciseForm(t.dataset.add);
+  else if (t.dataset.edit) { const [d, i] = at(t.dataset.edit); exerciseForm(week[d][i].id, d, i); }
+  else if (t.dataset.remove) { const [d, i] = at(t.dataset.remove); confirmBox('Remove this exercise from your plan?', 'Yes, remove', () => { week[d].splice(i, 1); update(); }); }
+  else if (t.dataset.load) {
+    const plan = read('liftright-plans', [])[t.dataset.load];
+    confirmBox(`Loading "${plan.name}" will replace the plan shown now.`, 'Load', () => { week = plan.week; update(); toast('Plan loaded'); });
+  }
+  else if (t.dataset.delete) {
+    const plans = read('liftright-plans', []);
+    confirmBox(`Delete "${plans[t.dataset.delete].name}"?`, 'Delete', () => { plans.splice(t.dataset.delete, 1); write('liftright-plans', plans); toast('Plan deleted'); });
+  }
+});
+document.addEventListener('change', (e) => { if (e.target.dataset.move && e.target.value !== '') move(e.target.dataset.move, Number(e.target.value)); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+document.addEventListener('dragstart', (e) => { const item = e.target.closest?.('.item'); if (item) e.dataTransfer.setData('text/plain', item.dataset.from); });
+document.addEventListener('dragover', (e) => { const day = e.target.closest?.('.day'); if (day) e.preventDefault(); });
+document.addEventListener('drop', (e) => {
+  const day = e.target.closest?.('.day');
+  const from = e.dataTransfer.getData('text/plain');
+  if (day && /^\d,\d+$/.test(from)) { e.preventDefault(); move(from, Number(day.dataset.day)); }
+});
+
+/* ---------- Start ---------- */
+const item = ([name, text]) => `<details><summary>${name}</summary>${text.split('\n\n').map((t) => `<p>${t.replace(/\n/g, '<br>')}</p>`).join('')}</details>`;
+const listPage = (data) => data.map(([title, intro, items]) => `<h2>${title}</h2><p class="muted">${intro}</p>` + items.map(item).join('')).join('');
+$('#recommendations-content').innerHTML = listPage(RECOMMENDATIONS);
+$('#stretches-content').innerHTML = listPage(STRETCHES);
+$('#planner-help').innerHTML = PLANNER_HELP.map(item).join('');
+Body3D.start($('#body'), choose);
+drawButtons();
+drawPanel();
+update();
+showPage();
+</script>
+</body>
+</html>
